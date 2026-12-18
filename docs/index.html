@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java × MathDx Tile — NVIDIA's device libraries in Java GPU kernels</title>
+<meta name="description" content="cuSolverDx, cuBLASDx and cuFFTDx inlined into CUDA Tile kernels written in Java with TornadoVM, racing NVIDIA's C++ samples.">
+<style>
+  :root { --bg: #070a0f; --panel: #0d1117; --line: #1f2733; --text: #e6edf3; --muted: #8b949e; --java: #f89820; --nv: #76b900; --cyan: #39d5ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 20% -10%, #1b2a12 0%, transparent 60%), radial-gradient(1000px 600px at 90% 0%, #2a1b08 0%, transparent 55%), var(--bg);
+         color: var(--text); font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 56px 24px 80px; }
+  .eyebrow { color: var(--muted); letter-spacing: .18em; text-transform: uppercase; font-size: 13px; }
+  h1 { font-size: clamp(40px, 7vw, 84px); line-height: 1.02; margin: 12px 0 18px; font-weight: 800; letter-spacing: -0.03em;
+       background: linear-gradient(90deg, var(--java) 0%, #f5c518 45%, var(--nv) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+       background-size: 200% 100%; animation: shimmer 8s ease-in-out infinite alternate; }
+  @keyframes shimmer { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+  .lede { font-size: 21px; color: #c9d1d9; max-width: 860px; }
+  .lede b { color: var(--text); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 36px 0; }
+  .stat { background: linear-gradient(180deg, #111823, #0b1017); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .stat .v { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat .v.j { color: var(--java); } .stat .v.n { color: var(--nv); } .stat .v.c { color: var(--cyan); }
+  .stat .k { color: var(--muted); font-size: 14px; }
+  .frame { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel); box-shadow: 0 30px 80px -30px rgba(118, 185, 0, .25), 0 20px 60px -30px rgba(248, 152, 32, .25); }
+  .frame img { display: block; width: 100%; height: auto; }
+  h2 { font-size: 30px; margin: 64px 0 10px; letter-spacing: -0.01em; }
+  h2 small { color: var(--muted); font-weight: 400; font-size: 16px; margin-left: 10px; }
+  p.muted { color: var(--muted); max-width: 900px; }
+  .code { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .code { grid-template-columns: 1fr; } }
+  pre { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; overflow: auto; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre .t { display: block; color: var(--muted); font: 12px/1 ui-sans-serif, system-ui; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 12px; }
+  .kw { color: #ff7b72; } .ty { color: #79c0ff; } .lib { color: var(--nv); font-weight: 700; } .jv { color: var(--java); font-weight: 700; } .cm { color: #6e7681; }
+  .acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+  .act { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; transition: transform .2s, border-color .2s; }
+  .act:hover { transform: translateY(-3px); border-color: #2f3b4b; }
+  .act .n { color: var(--muted); font-size: 13px; letter-spacing: .14em; }
+  .act h3 { margin: 4px 0 8px; font-size: 19px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid; }
+  .chip.kc { color: var(--java); border-color: #5a3a12; } .chip.dx { color: var(--nv); border-color: #33520a; } .chip.lib { color: var(--cyan); border-color: #164a5c; }
+  .why { background: linear-gradient(90deg, rgba(118,185,0,.08), rgba(248,152,32,.08)); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; margin-top: 18px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; background: #161b22; padding: 1px 6px; border-radius: 6px; }
+  footer { color: var(--muted); margin-top: 72px; font-size: 14px; border-top: 1px solid var(--line); padding-top: 20px; }
+  a { color: var(--cyan); }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">TornadoVM · CUDA 13.5 · MathDx Tile</div>
+  <h1>Java × MathDx Tile</h1>
+  <p class="lede">NVIDIA's <b>cuSolverDx</b>, <b>cuBLASDx</b> and <b>cuFFTDx</b>, inlined into GPU kernels you write in <b>plain Java</b>, matching or beating NVIDIA's own C++ samples on the same GPU with the same library code.</p>
+
+  <div class="stats">
+    <div class="stat"><div class="v j">1.11×</div><div class="k">Householder least squares vs NVIDIA's C++ sample (80.6 vs 89.2 µs)</div></div>
+    <div class="stat"><div class="v n">26.4 ms</div><div class="k">400 FP64 512×512 Cholesky factorisations, in Java (C++: 27.25 ms)</div></div>
+    <div class="stat"><div class="v c">8 tasks</div><div class="k">one TaskGraph: cuFFT → KernelContext → cuFFTDx → cuBLAS → … → cuSolverDx</div></div>
+    <div class="stat"><div class="v j">16,384</div><div class="k">nonlinear fits converging live, parameters never leaving the GPU</div></div>
+  </div>
+
+  <div class="frame"><img src="demo.svg" alt="Recording of the demo"></div>
+
+  <h2>One line of Java <small>→ one cuSolverDx call inside the tile kernel</small></h2>
+  <div class="code">
+<pre><span class="t">Java (TornadoVM TileContext)</span><span class="kw">public static void</span> normalEquations(<span class="ty">TileContext</span> tc, <span class="ty">FloatArray</span> a,
+                                   <span class="ty">FloatArray</span> b, <span class="ty">FloatArray</span> x) {
+    <span class="kw">int</span> p = tc.bidX();
+    <span class="cm">// ... partitions of a, b and x ...</span>
+    <span class="ty">Tile</span> at = tc.transpose(av.load(p, <span class="ty">0</span>));
+    <span class="ty">Tile</span> g  = tc.add(tc.matmul(at, av.load(p, <span class="ty">0</span>)), lambdaI);
+    xv.store(tc.<span class="jv">solver().choleskySolve</span>(g,
+             tc.matmul(at, bv.load(p, <span class="ty">0</span>)), <span class="ty">FillMode</span>.LOWER).get(<span class="ty">0</span>), p, <span class="ty">0</span>);
+}</pre>
+<pre><span class="t">Generated CUDA Tile C++</span><span class="kw">extern</span> <span class="ty">"C"</span> <span class="kw">__tile_global__</span> <span class="kw">void</span> normalEquations(...)
+{
+  v27 = ct::matmul(v14, v26);
+  v30 = ct::matmul(v14, v29);
+  <span class="kw">auto</span> v31 = <span class="lib">cusolverdx::tiles::cholesky_solve</span>(
+              v28, v30, <span class="lib">cusolverdx::tiles::lower</span>);
+  v32 = v31.F0;
+  xv.store(v32, v0, 0);
+}
+<span class="cm">// tileiras inlines a cuSolverDx SIMT implementation chosen for
+// this tile shape: no launch, no global-memory round trip.</span></pre>
+  </div>
+
+  <h2>The race <small>NVIDIA's C++ samples vs the same kernels in Java · kernel time · lower is better</small></h2>
+  <div class="frame"><img src="race.svg" alt="Kernel time race chart"></div>
+  <div class="why"><b>Why is Java faster?</b> Same library code, same compiler. TornadoVM knows its buffers are aligned and emits <code>ct::assume_aligned(ptr, 16)</code> on every view; the two solver samples pass raw pointers. The FFT sample, which uses the hint, runs at identical speed (0.218 ms both), and removing the hint from the Java normal-equations kernel brings it to exactly the sample's time.</div>
+
+  <h2>Five acts <small>each verified against a host reference</small></h2>
+  <div class="acts">
+    <div class="act"><div class="n">ACT 1</div><h3>10,000 least-squares solves</h3><p class="muted">Both kernels of NVIDIA's reg_least_squares: tile matmuls + Cholesky in registers, and Householder QR of the augmented system.</p><div class="chips"><span class="chip dx">cuSolverDx</span></div></div>
+    <div class="act"><div class="n">ACT 2</div><h3>400 FP64 blocked Cholesky</h3><p class="muted">512×512 matrices walked left-looking over 32×32 tiles: tile matmul updates, cholesky_factor, triangular_solve.</p><div class="chips"><span class="chip dx">cuSolverDx</span><span class="chip dx">cuBLASDx</span></div></div>
+    <div class="act"><div class="n">ACT 3</div><h3>A learning pipeline in one graph</h3><p class="muted">Spectral features from a cuFFT filter bank and a cuFFTDx convolution, projected by cuBLAS, then a ridge regression solved by cuSolverDx. R² = 0.9999.</p><div class="chips"><span class="chip lib">cuFFT</span><span class="chip kc">KernelContext</span><span class="chip dx">cuFFTDx</span><span class="chip lib">cuBLAS</span><span class="chip dx">cuSolverDx</span></div></div>
+    <div class="act"><div class="n">ACT 4</div><h3>16,384 fits, converging live</h3><p class="muted">Levenberg–Marquardt: Jacobians, batched JᵀJ, damped 4×4 solves and updates, iterated with the parameters resident on the GPU. Error 0.6 → 4e-6 in five iterations.</p><div class="chips"><span class="chip kc">KernelContext</span><span class="chip lib">cuBLAS batched</span><span class="chip dx">cuSolverDx</span></div></div>
+    <div class="act"><div class="n">ACT 5</div><h3>4,096 Gaussian processes</h3><p class="muted">RBF kernel matrices, a Cholesky solve per problem, and strided-batched predictions at 128 points each, in 0.29 ms of kernels.</p><div class="chips"><span class="chip kc">KernelContext</span><span class="chip dx">cuSolverDx</span><span class="chip lib">cuBLAS batched</span></div></div>
+  </div>
+
+  <footer>
+    Source and instructions: <a href="https://github.com/mikepapadim/tornadovm-mathdx-tile-demo">github.com/mikepapadim/tornadovm-mathdx-tile-demo</a> ·
+    TornadoVM: <a href="https://github.com/beehive-lab/TornadoVM/pull/1446">beehive-lab/TornadoVM#1446</a> ·
+    MathDx Tile: <a href="https://developer.nvidia.com/mathdx-tile-downloads">developer.nvidia.com/mathdx-tile-downloads</a> ·
+    Samples: <a href="https://github.com/NVIDIA/CUDALibrarySamples/tree/main/MathDx/Tile">NVIDIA CUDALibrarySamples</a><br>
+    Measured on an NVIDIA GeForce RTX 4090. Apache 2.0.
+  </footer>
+</main>
+</body>
+</html>
