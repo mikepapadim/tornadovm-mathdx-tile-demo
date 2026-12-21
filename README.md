@@ -4,7 +4,7 @@
 
 ### NVIDIA's cuSolverDx, cuBLASDx and cuFFTDx, inlined into GPU kernels written in plain Java
 
-**…matching or beating NVIDIA's own C++ samples, on the same GPU, with the same library code.**
+[Compare Java with NVIDIA’s original Python kernels on the same 10,000 systems](PARITY.md) · [C++ kernel timings](#the-race)
 
 <img src="docs/demo.svg" alt="The demo: Java tile kernels calling cuSolverDx, cuBLASDx and cuFFTDx, racing NVIDIA's C++ samples" width="100%">
 
@@ -60,11 +60,9 @@ written in Java, against NVIDIA's C++ binaries built from the MathDx package. Ke
 
 ¹ Measured with CUDA events, both kernels in one cubin and launched alternately (the sample has no timer); not part of `bench.sh`.
 
-**Why is Java faster?** It is the same library code through the same compiler. TornadoVM knows its buffers are
-aligned and says so: every view it generates is `ct::assume_aligned(ptr, 16)`. The two solver samples pass raw
-pointers; the FFT sample, which does use `assume_aligned`, runs at identical speed. On the normal-equations kernel,
+**One difference is alignment.** The generated views use `ct::assume_aligned(ptr, 16)`. The two solver samples pass raw pointers. The FFT sample also uses `assume_aligned`. On the normal-equations kernel,
 removing the hint from the TornadoVM kernel brings it to exactly the sample's time (0.0972 ms both, A/B in one cubin).
-In other words: Java gets hand-written-CUDA performance, and the runtime adds the alignment knowledge for free.
+Different timing methods and launch configurations limit what these numbers say about performance. They exclude JVM startup, JIT compilation and transfers.
 
 ## The show
 
@@ -89,9 +87,9 @@ You need an Ampere or newer NVIDIA GPU, driver R580+, and:
 2. **MathDx Tile 0.5.0**:
    `curl -LO https://developer.download.nvidia.com/compute/mathdx-tile/0.5.0/local_installers/mathdx-tile-linux-x86_64-0.5.0.tar.gz`
    and unpack it.
-3. **TornadoVM with MathDx Tile** (until #1446 is merged, its branch):
+3. For the two least-squares kernels alone, [run with JBang](PARITY.md) and the released 8.3.1 jars. For the five acts use **TornadoVM 8.3.1** with JDK 21 and the CUDA backend. [PR #1446](https://github.com/beehive-lab/TornadoVM/pull/1446) has merged.
    ```bash
-   git clone -b feat/mathdx-tile https://github.com/mikepapadim/TornadoVM.git && cd TornadoVM && make BACKEND=cuda
+   git clone -b v8.3.1 https://github.com/beehive-lab/TornadoVM.git && cd TornadoVM && make BACKEND=cuda
    ```
 4. Point `env.sh` at them (`TORNADOVM_SRC`, `MATHDX_HOME`, `CUDA135`), then:
    ```bash

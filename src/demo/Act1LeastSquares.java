@@ -2,6 +2,11 @@ package demo;
 
 import static demo.Term.*;
 
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Random;
 
 import uk.ac.manchester.tornado.api.GridScheduler;
@@ -120,7 +125,20 @@ public class Act1LeastSquares {
         return worst;
     }
 
-    public static void main(String[] args) {
+    // This optional export runs after the timed calls. Python reads the same FP32 inputs, padding and outputs.
+    private static void export(FloatArray a, FloatArray b, FloatArray x, FloatArray qr) throws IOException {
+        Path directory = Files.createDirectories(Path.of("build", "parity"));
+        FloatArray[] arrays = {a, b, x, qr};
+        String[] names = {"a", "b", "normal", "qr"};
+        for (int i = 0; i < arrays.length; i++) {
+            ByteBuffer bytes = ByteBuffer.allocate(arrays[i].getSize() * Float.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+            bytes.asFloatBuffer().put(arrays[i].toHeapArray());
+            Files.write(directory.resolve(names[i] + ".f32"), bytes.array());
+        }
+        System.out.println("Exported FP32 inputs and solutions to " + directory);
+    }
+
+    public static void main(String[] args) throws IOException {
         banner("ACT 1", "10,000 least-squares solves, one cuSolverDx call each, written in Java",
                 "NVIDIA reg_least_squares: 100x8 problems, tile matmuls + Cholesky / Householder QR in registers");
         var random = new Random(2026);
@@ -142,6 +160,9 @@ public class Act1LeastSquares {
         double qr = run(new TaskGraph("rlsQr").transferToDevice(DataTransferMode.FIRST_EXECUTION, a, b)
                 .task("householder", Act1LeastSquares::householder, new TileContext(), a, b, xQr, (float) Math.sqrt(LAMBDA))
                 .transferToHost(DataTransferMode.UNDER_DEMAND, xQr), "rlsQr.householder", xQr, 20);
+        if (args.length == 1 && args[0].equals("export")) {
+            export(a, b, x, xQr);
+        }
         double errNormal = check(a, b, x);
         double errQr = check(a, b, xQr);
         System.out.println();
