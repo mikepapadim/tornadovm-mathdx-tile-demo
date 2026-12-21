@@ -1,0 +1,6 @@
+10000 systems, 100 x 8, padded to 128 rows, lambda=0.1
+normal  worst relative L2   Java/FP64 9.488e-07   Python/FP64 9.488e-07   Java/Python 0.000e+00
+        FP32 bit patterns differing: 0 of 80000
+qr      worst relative L2   Java/FP64 8.136e-07   Python/FP64 8.136e-07   Java/Python 0.000e+00
+        FP32 bit patterns differing: 0 of 80000
+PASS
